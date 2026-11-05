@@ -30,6 +30,18 @@ const getPasswordError = (password) => {
   return null;
 };
 
+// Longer search terms are almost certainly not real queries.
+const MAX_SEARCH_QUERY_LENGTH = 100;
+
+/**
+ * Reads a search term from a query-string value. Express turns `?q=a&q=b` into
+ * an array, so anything that isn't a string is treated as empty.
+ * @param {unknown} value
+ * @returns {string} trimmed query, or "" when missing/invalid
+ */
+const getSearchQuery = (value) =>
+  typeof value === "string" ? value.trim().slice(0, MAX_SEARCH_QUERY_LENGTH) : "";
+
 /**
  * Interprets booleans sent as JSON or form values. Only `true` and the string
  * "true" (any case, surrounding spaces ignored) count as true, so a string like
@@ -66,8 +78,10 @@ const validateObjectIdParam = (param = "id", label = "resource") => (req, res, n
 };
 
 module.exports = {
+  MAX_SEARCH_QUERY_LENGTH,
   MIN_PASSWORD_LENGTH,
   getPasswordError,
+  getSearchQuery,
   isNonEmptyString,
   isValidEmail,
   normalizeEmail,

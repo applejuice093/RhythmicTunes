@@ -6,6 +6,11 @@ const Song = require("../models/Song");
 const User = require("../models/User");
 const { searchSpotifyTracks } = require("../services/spotifyService");
 const { attachSongsToPlayCounts } = require("../utils/recommendationEngine");
+const { getSearchQuery } = require("../utils/validation");
+
+// Upper bound on local search results so a one-letter query can't return the
+// whole catalog in one response.
+const MAX_SEARCH_RESULTS = 50;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -56,7 +61,7 @@ const getSongById = async (req, res) => {
 
 const searchSongs = async (req, res) => {
   try {
-    const query = (req.query.q || "").trim();
+    const query = getSearchQuery(req.query.q);
 
     if (!query) {
       return res.status(400).json({ message: "Search query is required." });
@@ -67,7 +72,8 @@ const searchSongs = async (req, res) => {
       $or: [{ title: searchRegex }, { genre: searchRegex }],
     })
       .populate("artistId", "name")
-      .sort({ releaseDate: -1, createdAt: -1 });
+      .sort({ releaseDate: -1, createdAt: -1 })
+      .limit(MAX_SEARCH_RESULTS);
 
     return res.json(songs);
   } catch (error) {
@@ -77,7 +83,7 @@ const searchSongs = async (req, res) => {
 
 const externalSearchSongs = async (req, res) => {
   try {
-    const query = (req.query.q || "").trim();
+    const query = getSearchQuery(req.query.q);
     if (!query) {
       return res.status(400).json({ message: "Search query is required." });
     }
