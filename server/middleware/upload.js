@@ -12,23 +12,20 @@ const coverDir = path.join(uploadDir, "covers");
   }
 });
 
-const audioStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, audioDir),
-  filename: (req, file, cb) => {
-    const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `${unique}${ext}`);
-  },
-});
+// Saved files get a server-generated name (timestamp + random number) plus the
+// original extension, so client-supplied names never reach the filesystem.
+const createStorage = (destinationDir) =>
+  multer.diskStorage({
+    destination: (req, file, cb) => cb(null, destinationDir),
+    filename: (req, file, cb) => {
+      const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
+      const ext = path.extname(file.originalname).toLowerCase();
+      cb(null, `${unique}${ext}`);
+    },
+  });
 
-const coverStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, coverDir),
-  filename: (req, file, cb) => {
-    const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `${unique}${ext}`);
-  },
-});
+const audioStorage = createStorage(audioDir);
+const coverStorage = createStorage(coverDir);
 
 const unsupportedFormatError = (message) => {
   const error = new Error(message);
@@ -36,8 +33,11 @@ const unsupportedFormatError = (message) => {
   return error;
 };
 
+const AUDIO_EXTENSIONS = [".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".webm"];
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+
 const audioFilter = (req, file, cb) => {
-  const allowed = [".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".webm"];
+  const allowed = AUDIO_EXTENSIONS;
   const ext = path.extname(file.originalname).toLowerCase();
   if (allowed.includes(ext)) {
     cb(null, true);
@@ -47,7 +47,7 @@ const audioFilter = (req, file, cb) => {
 };
 
 const imageFilter = (req, file, cb) => {
-  const allowed = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+  const allowed = IMAGE_EXTENSIONS;
   const ext = path.extname(file.originalname).toLowerCase();
   if (allowed.includes(ext)) {
     cb(null, true);
@@ -68,4 +68,11 @@ const uploadCover = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
 });
 
-module.exports = { uploadAudio, uploadCover };
+module.exports = {
+  AUDIO_EXTENSIONS,
+  IMAGE_EXTENSIONS,
+  audioFilter,
+  imageFilter,
+  uploadAudio,
+  uploadCover,
+};
