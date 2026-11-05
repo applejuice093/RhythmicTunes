@@ -5,6 +5,7 @@ const {
   isNonEmptyString,
   isValidEmail,
   normalizeEmail,
+  parseBoolean,
 } = require("../utils/validation");
 const { generateUniqueUsername, isValidUsername } = require("../utils/username");
 
@@ -90,7 +91,8 @@ const createUser = async (req, res) => {
       username: uniqueUsername,
       email: normalizedEmail,
       password,
-      isAdmin: Boolean(isAdmin),
+      // Boolean("false") is true, so parse explicitly.
+      isAdmin: parseBoolean(isAdmin),
     });
 
     return res.status(201).json({
