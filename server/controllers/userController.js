@@ -188,8 +188,20 @@ const updateProfile = async (req, res) => {
 const changePassword = async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
-    if (!oldPassword || !newPassword) {
+    // bcrypt.compare throws on non-string input, which used to surface as a 500.
+    if (
+      typeof oldPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !oldPassword ||
+      !newPassword
+    ) {
       return res.status(400).json({ message: "Old password and new password are required." });
+    }
+
+    if (newPassword === oldPassword) {
+      return res
+        .status(400)
+        .json({ message: "New password must be different from the old password." });
     }
 
     const passwordError = getPasswordError(newPassword);
