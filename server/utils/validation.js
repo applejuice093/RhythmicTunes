@@ -31,6 +31,25 @@ const getPasswordError = (password) => {
 };
 
 /**
+ * Interprets booleans sent as JSON or form values. Only `true` and the string
+ * "true" (any case, surrounding spaces ignored) count as true, so a string like
+ * "false" is never coerced to true the way `Boolean("false")` would be.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const parseBoolean = (value) => {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    return value.trim().toLowerCase() === "true";
+  }
+
+  return false;
+};
+
+/**
  * Express middleware factory that rejects requests whose `req.params[param]`
  * is not a valid MongoDB ObjectId, before a controller turns it into a
  * Mongoose CastError (which would otherwise surface as a 500).
@@ -52,5 +71,6 @@ module.exports = {
   isNonEmptyString,
   isValidEmail,
   normalizeEmail,
+  parseBoolean,
   validateObjectIdParam,
 };

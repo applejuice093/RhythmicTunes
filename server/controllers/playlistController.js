@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 require("../models/Artist");
 const Playlist = require("../models/Playlist");
 const Song = require("../models/Song");
+const { parseBoolean } = require("../utils/validation");
 
 const populatePlaylistSongs = (query) =>
   query.populate({
@@ -29,18 +30,6 @@ const getPlaylistForOwner = async (playlistId, userId) => {
   }
 
   return { playlist };
-};
-
-const parseBoolean = (value) => {
-  if (typeof value === "boolean") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    return value.trim().toLowerCase() === "true";
-  }
-
-  return Boolean(value);
 };
 
 const normalizePlaylistName = (value) => (typeof value === "string" ? value.trim() : "");
