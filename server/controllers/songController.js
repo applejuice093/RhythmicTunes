@@ -6,7 +6,7 @@ const Song = require("../models/Song");
 const User = require("../models/User");
 const { searchSpotifyTracks } = require("../services/spotifyService");
 const { attachSongsToPlayCounts } = require("../utils/recommendationEngine");
-const { getSearchQuery } = require("../utils/validation");
+const { getSearchQuery, isSafeMediaUrl } = require("../utils/validation");
 
 // Upper bound on local search results so a one-letter query can't return the
 // whole catalog in one response.
@@ -111,6 +111,14 @@ const createSong = async (req, res) => {
 
     if (!mongoose.isValidObjectId(artistId)) {
       return res.status(400).json({ message: "Invalid artist ID." });
+    }
+
+    if (!isSafeMediaUrl(fileUrl)) {
+      return res.status(400).json({ message: "fileUrl must be an http(s) URL or an /uploads path." });
+    }
+
+    if (coverUrl && !isSafeMediaUrl(coverUrl)) {
+      return res.status(400).json({ message: "coverUrl must be an http(s) URL or an /uploads path." });
     }
 
     const artist = await Artist.findById(artistId);

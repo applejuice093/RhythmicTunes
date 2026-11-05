@@ -43,6 +43,33 @@ const getSearchQuery = (value) =>
   typeof value === "string" ? value.trim().slice(0, MAX_SEARCH_QUERY_LENGTH) : "";
 
 /**
+ * True for media URLs the client can safely put in <audio src> / <img src>:
+ * absolute http(s) URLs, or root-relative paths served by this API
+ * (e.g. "/uploads/audio/123.mp3"). Rejects javascript:, data:, protocol-
+ * relative "//host" URLs and anything that isn't a string.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const isSafeMediaUrl = (value) => {
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const url = value.trim();
+
+  if (url.startsWith("/") && !url.startsWith("//")) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Interprets booleans sent as JSON or form values. Only `true` and the string
  * "true" (any case, surrounding spaces ignored) count as true, so a string like
  * "false" is never coerced to true the way `Boolean("false")` would be.
@@ -83,6 +110,7 @@ module.exports = {
   getPasswordError,
   getSearchQuery,
   isNonEmptyString,
+  isSafeMediaUrl,
   isValidEmail,
   normalizeEmail,
   parseBoolean,
