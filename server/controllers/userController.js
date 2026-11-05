@@ -1,3 +1,6 @@
+const Artist = require("../models/Artist");
+const ListeningHistory = require("../models/ListeningHistory");
+const Playlist = require("../models/Playlist");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const {
@@ -5,8 +8,10 @@ const {
   isNonEmptyString,
   isValidEmail,
   normalizeEmail,
+  parseBoolean,
 } = require("../utils/validation");
 const { generateUniqueUsername, isValidUsername } = require("../utils/username");
+const { sendServerError } = require("../utils/http");
 
 // @desc    Get all users
 // @route   GET /api/users
@@ -16,7 +21,7 @@ const getAllUsers = async (req, res) => {
     const users = await User.find({}).select("-password");
     return res.json({ users });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch users.", error: error.message });
+    return sendServerError(res, "Failed to fetch users.", error);
   }
 };
 
@@ -48,7 +53,7 @@ const toggleAdminStatus = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update admin status.", error: error.message });
+    return sendServerError(res, "Failed to update admin status.", error);
   }
 };
 
@@ -90,7 +95,8 @@ const createUser = async (req, res) => {
       username: uniqueUsername,
       email: normalizedEmail,
       password,
-      isAdmin: Boolean(isAdmin),
+      // Boolean("false") is true, so parse explicitly.
+      isAdmin: parseBoolean(isAdmin),
     });
 
     return res.status(201).json({
@@ -104,7 +110,7 @@ const createUser = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create user.", error: error.message });
+    return sendServerError(res, "Failed to create user.", error);
   }
 };
 
@@ -123,11 +129,22 @@ const deleteUser = async (req, res) => {
       return res.status(400).json({ message: "Cannot delete yourself." });
     }
 
-    await User.findByIdAndDelete(req.params.id);
+    // Remove the user's own data too, so their playlists and listening history
+    // don't linger as orphans (and keep counting toward global trends).
+    await Promise.all([
+      User.deleteOne({ _id: userToDelete._id }),
+      Playlist.deleteMany({ userId: userToDelete._id }),
+      ListeningHistory.deleteMany({ userId: userToDelete._id }),
+      // Keep follower counts in step with the follows that just disappeared.
+      Artist.updateMany(
+        { _id: { $in: userToDelete.followedArtists || [] }, totalFollowers: { $gt: 0 } },
+        { $inc: { totalFollowers: -1 } }
+      ),
+    ]);
 
     return res.json({ message: "User deleted successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to delete user.", error: error.message });
+    return sendServerError(res, "Failed to delete user.", error);
   }
 };
 
@@ -179,15 +196,27 @@ const updateProfile = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update profile.", error: error.message });
+    return sendServerError(res, "Failed to update profile.", error);
   }
 };
 
 const changePassword = async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
-    if (!oldPassword || !newPassword) {
+    // bcrypt.compare throws on non-string input, which used to surface as a 500.
+    if (
+      typeof oldPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !oldPassword ||
+      !newPassword
+    ) {
       return res.status(400).json({ message: "Old password and new password are required." });
+    }
+
+    if (newPassword === oldPassword) {
+      return res
+        .status(400)
+        .json({ message: "New password must be different from the old password." });
     }
 
     const passwordError = getPasswordError(newPassword);
@@ -208,7 +237,7 @@ const changePassword = async (req, res) => {
 
     return res.json({ message: "Password updated successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to change password.", error: error.message });
+    return sendServerError(res, "Failed to change password.", error);
   }
 };
 

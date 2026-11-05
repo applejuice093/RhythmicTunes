@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const Artist = require("../models/Artist");
 require("../models/Song");
 const User = require("../models/User");
+const { isNonEmptyString, isSafeMediaUrl } = require("../utils/validation");
+const { sendServerError } = require("../utils/http");
 
 const getArtistFollowerCount = (artist) => {
   const rawArtist = typeof artist.toObject === "function" ? artist.toObject() : artist;
@@ -20,7 +22,7 @@ const getAllArtists = async (req, res) => {
     const artists = await Artist.find().sort({ name: 1 });
     return res.json(artists.map(formatArtist));
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch artists.", error: error.message });
+    return sendServerError(res, "Failed to fetch artists.", error);
   }
 };
 
@@ -51,7 +53,7 @@ const getArtistById = async (req, res) => {
 
     return res.json(artistResponse);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch artist.", error: error.message });
+    return sendServerError(res, "Failed to fetch artist.", error);
   }
 };
 
@@ -59,19 +61,29 @@ const createArtist = async (req, res) => {
   try {
     const { name, bio, profileImageUrl } = req.body;
 
-    if (!name) {
+    if (!isNonEmptyString(name)) {
       return res.status(400).json({ message: "Artist name is required." });
     }
 
+    if (bio !== undefined && typeof bio !== "string") {
+      return res.status(400).json({ message: "Artist bio must be text." });
+    }
+
+    if (profileImageUrl && !isSafeMediaUrl(profileImageUrl)) {
+      return res
+        .status(400)
+        .json({ message: "profileImageUrl must be an http(s) URL or an /uploads path." });
+    }
+
     const artist = await Artist.create({
-      name,
+      name: name.trim(),
       bio,
       profileImageUrl,
     });
 
     return res.status(201).json(artist);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create artist.", error: error.message });
+    return sendServerError(res, "Failed to create artist.", error);
   }
 };
 
@@ -111,7 +123,7 @@ const toggleFollowArtist = async (req, res) => {
       artist: formatArtist(artist),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update follow status.", error: error.message });
+    return sendServerError(res, "Failed to update follow status.", error);
   }
 };
 

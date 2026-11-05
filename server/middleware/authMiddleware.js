@@ -1,5 +1,6 @@
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { sendServerError } = require("../utils/http");
+const { verifyToken } = require("../utils/token");
 
 /**
  * Extracts the token from an `Authorization: Bearer <token>` header.
@@ -55,7 +56,7 @@ const protect = async (req, res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = verifyToken(token);
   } catch (error) {
     return res.status(401).json({ message: getTokenErrorMessage(error) });
   }
@@ -70,7 +71,7 @@ const protect = async (req, res, next) => {
     req.user = user;
     return next();
   } catch (error) {
-    return res.status(500).json({ message: "Failed to authenticate user.", error: error.message });
+    return sendServerError(res, "Failed to authenticate user.", error);
   }
 };
 
@@ -87,7 +88,7 @@ const optionalAuth = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = verifyToken(token);
     const user = await User.findById(decoded.id).select("-password");
 
     if (user) {

@@ -6,6 +6,12 @@ const Song = require("../models/Song");
 const User = require("../models/User");
 const { searchSpotifyTracks } = require("../services/spotifyService");
 const { attachSongsToPlayCounts } = require("../utils/recommendationEngine");
+const { getSearchQuery, isSafeMediaUrl } = require("../utils/validation");
+const { sendServerError } = require("../utils/http");
+
+// Upper bound on local search results so a one-letter query can't return the
+// whole catalog in one response.
+const MAX_SEARCH_RESULTS = 50;
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -32,7 +38,7 @@ const getAllSongs = async (req, res) => {
       songs,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch songs.", error);
   }
 };
 
@@ -50,13 +56,13 @@ const getSongById = async (req, res) => {
 
     return res.json(song);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch song.", error: error.message });
+    return sendServerError(res, "Failed to fetch song.", error);
   }
 };
 
 const searchSongs = async (req, res) => {
   try {
-    const query = (req.query.q || "").trim();
+    const query = getSearchQuery(req.query.q);
 
     if (!query) {
       return res.status(400).json({ message: "Search query is required." });
@@ -67,24 +73,30 @@ const searchSongs = async (req, res) => {
       $or: [{ title: searchRegex }, { genre: searchRegex }],
     })
       .populate("artistId", "name")
-      .sort({ releaseDate: -1, createdAt: -1 });
+      .sort({ releaseDate: -1, createdAt: -1 })
+      .limit(MAX_SEARCH_RESULTS);
 
     return res.json(songs);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to search songs.", error: error.message });
+    return sendServerError(res, "Failed to search songs.", error);
   }
 };
 
 const externalSearchSongs = async (req, res) => {
   try {
-    const query = (req.query.q || "").trim();
+    const query = getSearchQuery(req.query.q);
     if (!query) {
       return res.status(400).json({ message: "Search query is required." });
     }
     const results = await searchSpotifyTracks(query);
     return res.json(results);
   } catch (error) {
-    return res.status(500).json({ message: "External search failed.", error: error.message });
+    // The failure is upstream (iTunes), not in this server: 504 on timeout,
+    // 502 for any other upstream problem.
+    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+    return res.status(timedOut ? 504 : 502).json({
+      message: timedOut ? "External search timed out." : "External search failed.",
+    });
   }
 };
 
@@ -100,6 +112,14 @@ const createSong = async (req, res) => {
 
     if (!mongoose.isValidObjectId(artistId)) {
       return res.status(400).json({ message: "Invalid artist ID." });
+    }
+
+    if (!isSafeMediaUrl(fileUrl)) {
+      return res.status(400).json({ message: "fileUrl must be an http(s) URL or an /uploads path." });
+    }
+
+    if (coverUrl && !isSafeMediaUrl(coverUrl)) {
+      return res.status(400).json({ message: "coverUrl must be an http(s) URL or an /uploads path." });
     }
 
     const artist = await Artist.findById(artistId);
@@ -138,7 +158,7 @@ const createSong = async (req, res) => {
 
     return res.status(201).json(song);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create song.", error: error.message });
+    return sendServerError(res, "Failed to create song.", error);
   }
 };
 
@@ -161,7 +181,7 @@ const getTrendingSongs = async (req, res) => {
 
     return res.json(trendingSongs);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch trending songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch trending songs.", error);
   }
 };
 
@@ -186,7 +206,7 @@ const likeSong = async (req, res) => {
       songId: song._id,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to like song.", error: error.message });
+    return sendServerError(res, "Failed to like song.", error);
   }
 };
 
@@ -211,7 +231,7 @@ const unlikeSong = async (req, res) => {
       songId: song._id,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to unlike song.", error: error.message });
+    return sendServerError(res, "Failed to unlike song.", error);
   }
 };
 
@@ -229,7 +249,7 @@ const getLikedSongs = async (req, res) => {
 
     return res.json(user?.likedSongs || []);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch liked songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch liked songs.", error);
   }
 };
 
@@ -255,7 +275,7 @@ const deleteSong = async (req, res) => {
 
     return res.json({ message: "Song deleted successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to delete song.", error: error.message });
+    return sendServerError(res, "Failed to delete song.", error);
   }
 };
 

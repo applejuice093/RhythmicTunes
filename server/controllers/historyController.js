@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 require("../models/Artist");
 const ListeningHistory = require("../models/ListeningHistory");
 const Song = require("../models/Song");
+const { sendServerError } = require("../utils/http");
 
 const logSongPlay = async (req, res) => {
   try {
@@ -33,7 +34,7 @@ const logSongPlay = async (req, res) => {
 
     return res.status(201).json(historyEntry);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to log song play.", error: error.message });
+    return sendServerError(res, "Failed to log song play.", error);
   }
 };
 
@@ -53,7 +54,7 @@ const getListeningHistory = async (req, res) => {
 
     return res.json(history);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch listening history.", error: error.message });
+    return sendServerError(res, "Failed to fetch listening history.", error);
   }
 };
 
@@ -66,7 +67,7 @@ const clearListeningHistory = async (req, res) => {
       deletedCount: result.deletedCount,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to clear listening history.", error: error.message });
+    return sendServerError(res, "Failed to clear listening history.", error);
   }
 };
 

@@ -30,6 +30,64 @@ const getPasswordError = (password) => {
   return null;
 };
 
+// Longer search terms are almost certainly not real queries.
+const MAX_SEARCH_QUERY_LENGTH = 100;
+
+/**
+ * Reads a search term from a query-string value. Express turns `?q=a&q=b` into
+ * an array, so anything that isn't a string is treated as empty.
+ * @param {unknown} value
+ * @returns {string} trimmed query, or "" when missing/invalid
+ */
+const getSearchQuery = (value) =>
+  typeof value === "string" ? value.trim().slice(0, MAX_SEARCH_QUERY_LENGTH) : "";
+
+/**
+ * True for media URLs the client can safely put in <audio src> / <img src>:
+ * absolute http(s) URLs, or root-relative paths served by this API
+ * (e.g. "/uploads/audio/123.mp3"). Rejects javascript:, data:, protocol-
+ * relative "//host" URLs and anything that isn't a string.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const isSafeMediaUrl = (value) => {
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const url = value.trim();
+
+  if (url.startsWith("/") && !url.startsWith("//")) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Interprets booleans sent as JSON or form values. Only `true` and the string
+ * "true" (any case, surrounding spaces ignored) count as true, so a string like
+ * "false" is never coerced to true the way `Boolean("false")` would be.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const parseBoolean = (value) => {
+  if (typeof value === "boolean") {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    return value.trim().toLowerCase() === "true";
+  }
+
+  return false;
+};
+
 /**
  * Express middleware factory that rejects requests whose `req.params[param]`
  * is not a valid MongoDB ObjectId, before a controller turns it into a
@@ -47,10 +105,14 @@ const validateObjectIdParam = (param = "id", label = "resource") => (req, res, n
 };
 
 module.exports = {
+  MAX_SEARCH_QUERY_LENGTH,
   MIN_PASSWORD_LENGTH,
   getPasswordError,
+  getSearchQuery,
   isNonEmptyString,
+  isSafeMediaUrl,
   isValidEmail,
   normalizeEmail,
+  parseBoolean,
   validateObjectIdParam,
 };

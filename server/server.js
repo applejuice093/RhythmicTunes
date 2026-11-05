@@ -10,7 +10,7 @@ const playlistRoutes = require("./routes/playlistRoutes");
 const recommendationRoutes = require("./routes/recommendationRoutes");
 const songRoutes = require("./routes/songRoutes");
 const userRoutes = require("./routes/userRoutes");
-const { assertRequiredEnv } = require("./config/env");
+const { assertRequiredEnv, parseAllowedOrigins } = require("./config/env");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
 
 const path = require("path");
@@ -22,7 +22,8 @@ assertRequiredEnv();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+// Restrict browser access to CLIENT_ORIGIN when set (see .env.example).
+app.use(cors({ origin: parseAllowedOrigins(process.env.CLIENT_ORIGIN) }));
 app.use(express.json());
 
 // Serve uploaded files (audio, covers) as static
@@ -40,15 +41,6 @@ app.use("/api/users", userRoutes);
 app.use("/songs", express.static(path.join(__dirname, "uploads", "audio")));
 app.use("/covers", express.static(path.join(__dirname, "uploads", "covers")));
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("MongoDB connected");
-  })
-  .catch((error) => {
-    console.error("MongoDB connection error:", error.message);
-  });
-
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
@@ -57,6 +49,19 @@ app.get("/api/health", (req, res) => {
 app.use("/api", notFound);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`RhythmicTunes server running on port ${PORT}`);
-});
+// Connect to MongoDB before accepting requests. Previously the server listened
+// even when the connection failed, so every request hung on Mongoose's
+// command buffer and then failed with a confusing timeout.
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("MongoDB connected");
+    app.listen(PORT, () => {
+      console.log(`RhythmicTunes server running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("MongoDB connection error:", error.message);
+    console.error("Check MONGO_URI in server/.env and that MongoDB is running (docs/SETUP.md).");
+    process.exit(1);
+  });

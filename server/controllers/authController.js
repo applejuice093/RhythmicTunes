@@ -1,5 +1,4 @@
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const {
   getPasswordError,
@@ -8,12 +7,8 @@ const {
   normalizeEmail,
 } = require("../utils/validation");
 const { generateUniqueUsername } = require("../utils/username");
-
-const createToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: "7d",
-  });
-};
+const { createToken } = require("../utils/token");
+const { sendServerError } = require("../utils/http");
 
 const ensureUserProfileFields = async (user) => {
   let shouldSave = false;
@@ -97,7 +92,7 @@ const register = async (req, res) => {
       user: formatUser(user),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Registration failed.", error: error.message });
+    return sendServerError(res, "Registration failed.", error);
   }
 };
 
@@ -129,7 +124,7 @@ const login = async (req, res) => {
       user: formatUser(user),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Login failed.", error: error.message });
+    return sendServerError(res, "Login failed.", error);
   }
 };
 
@@ -144,7 +139,7 @@ const getMe = async (req, res) => {
     await ensureUserProfileFields(user);
     return res.json({ user: formatUser(user) });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to get user.", error: error.message });
+    return sendServerError(res, "Failed to get user.", error);
   }
 };
 
