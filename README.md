@@ -100,10 +100,14 @@ The client runs at <http://localhost:5173> and the API at
 | `server/.env` | `MONGO_URI`    | yes      | MongoDB connection string |
 | `server/.env` | `JWT_SECRET`   | yes      | Secret used to sign JWTs; use a long random value |
 | `server/.env` | `PORT`         | no       | API port (default `5000`) |
+| `server/.env` | `CLIENT_ORIGIN` | no      | Comma-separated origins allowed by CORS; empty allows any origin (dev only) |
+| `server/.env` | `NODE_ENV`     | no       | Set to `production` to hide internal error details in 500 responses |
 | `client/.env` | `VITE_API_URL` | yes      | Base URL of the API, e.g. `http://localhost:5000` |
 
 The server refuses to start and names the missing variable if `MONGO_URI` or
-`JWT_SECRET` is not set. Never commit real `.env` files; they are git-ignored.
+`JWT_SECRET` is not set, and exits if it cannot connect to MongoDB (it only
+starts listening once the database is reachable). Never commit real `.env`
+files; they are git-ignored.
 
 ### Scripts
 
@@ -128,7 +132,8 @@ Run from the repository root:
 
 All endpoints are under `/api`. "Auth" means the request needs an
 `Authorization: Bearer <token>` header; "Admin" also requires `isAdmin`.
-Errors are returned as JSON: `{ "message": "..." }`.
+Errors are returned as JSON: `{ "message": "..." }`. Outside production,
+500 responses also include an `error` field with the underlying message.
 
 ### Auth — `/api/auth`
 
@@ -143,14 +148,14 @@ Errors are returned as JSON: `{ "message": "..." }`.
 | Method | Path               | Access | Description |
 | ------ | ------------------ | ------ | ----------- |
 | GET    | `/?page=&limit=`   | Public | Paginated songs (limit ≤ 100) |
-| GET    | `/search?q=`       | Public | Search by title or genre |
-| GET    | `/external-search?q=` | Auth | Search the iTunes catalog |
+| GET    | `/search?q=`       | Public | Search by title or genre (max 50 results, query ≤ 100 chars) |
+| GET    | `/external-search?q=` | Auth | Search the iTunes catalog (502/504 if iTunes fails or times out) |
 | GET    | `/trending`        | Public | Top 10 songs by all-time plays |
 | GET    | `/liked`           | Auth   | Your liked songs |
 | POST   | `/:id/like`        | Auth   | Like a song |
 | DELETE | `/:id/like`        | Auth   | Unlike a song |
 | GET    | `/:id`             | Public | One song with artist name |
-| POST   | `/`                | Admin  | Create a song (`title`, `artistId`, `duration`, `fileUrl`, ...) |
+| POST   | `/`                | Admin  | Create a song (`title`, `artistId`, `duration`, `fileUrl`, ...); `fileUrl`/`coverUrl` must be http(s) URLs or `/uploads/...` paths |
 | DELETE | `/:id`             | Admin  | Delete a song and remove it from playlists, likes and history |
 | POST   | `/upload/audio`    | Admin  | Multipart field `audio` (≤ 50 MB); returns `fileUrl` |
 | POST   | `/upload/cover`    | Admin  | Multipart field `cover` (≤ 10 MB); returns `coverUrl` |
@@ -161,7 +166,7 @@ Errors are returned as JSON: `{ "message": "..." }`.
 | ------ | ------------- | ------ | ----------- |
 | GET    | `/`           | Public | All artists |
 | GET    | `/:id`        | Public | Artist with songs; includes `isFollowing` when a token is sent |
-| POST   | `/`           | Auth   | Create an artist |
+| POST   | `/`           | Admin  | Create an artist (`name`, optional `bio`, `profileImageUrl`) |
 | POST   | `/:id/follow` | Auth   | Toggle follow/unfollow |
 
 ### Playlists — `/api/playlists`
@@ -195,11 +200,11 @@ Errors are returned as JSON: `{ "message": "..." }`.
 | Method | Path               | Access | Description |
 | ------ | ------------------ | ------ | ----------- |
 | GET    | `/`                | Admin  | List users |
-| POST   | `/`                | Admin  | Create a user |
+| POST   | `/`                | Admin  | Create a user (`isAdmin` must be `true` or `"true"` to grant admin) |
 | PUT    | `/update-profile`  | Auth   | Update your `username` / `email` |
 | PUT    | `/change-password` | Auth   | Change password (`oldPassword`, `newPassword`) |
 | PUT    | `/:id/admin`       | Admin  | Toggle another user's admin flag |
-| DELETE | `/:id`             | Admin  | Delete another user |
+| DELETE | `/:id`             | Admin  | Delete another user, plus their playlists and listening history |
 
 ### Health
 
