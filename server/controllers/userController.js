@@ -1,3 +1,5 @@
+const ListeningHistory = require("../models/ListeningHistory");
+const Playlist = require("../models/Playlist");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const {
@@ -125,7 +127,13 @@ const deleteUser = async (req, res) => {
       return res.status(400).json({ message: "Cannot delete yourself." });
     }
 
-    await User.findByIdAndDelete(req.params.id);
+    // Remove the user's own data too, so their playlists and listening history
+    // don't linger as orphans (and keep counting toward global trends).
+    await Promise.all([
+      User.deleteOne({ _id: userToDelete._id }),
+      Playlist.deleteMany({ userId: userToDelete._id }),
+      ListeningHistory.deleteMany({ userId: userToDelete._id }),
+    ]);
 
     return res.json({ message: "User deleted successfully." });
   } catch (error) {
