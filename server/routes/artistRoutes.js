@@ -5,13 +5,14 @@ const {
   getArtistById,
   toggleFollowArtist,
 } = require("../controllers/artistController");
-const { optionalAuth, protect } = require("../middleware/authMiddleware");
+const { adminOnly, optionalAuth, protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
 router.get("/", getAllArtists);
 router.get("/:id", optionalAuth, getArtistById);
-router.post("/", protect, createArtist);
+// Creating artists is part of catalog management, like POST /api/songs.
+router.post("/", protect, adminOnly, createArtist);
 router.post("/:id/follow", protect, toggleFollowArtist);
 
 module.exports = router;
