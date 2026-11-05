@@ -1,3 +1,4 @@
+const Artist = require("../models/Artist");
 const ListeningHistory = require("../models/ListeningHistory");
 const Playlist = require("../models/Playlist");
 const User = require("../models/User");
@@ -133,6 +134,11 @@ const deleteUser = async (req, res) => {
       User.deleteOne({ _id: userToDelete._id }),
       Playlist.deleteMany({ userId: userToDelete._id }),
       ListeningHistory.deleteMany({ userId: userToDelete._id }),
+      // Keep follower counts in step with the follows that just disappeared.
+      Artist.updateMany(
+        { _id: { $in: userToDelete.followedArtists || [] }, totalFollowers: { $gt: 0 } },
+        { $inc: { totalFollowers: -1 } }
+      ),
     ]);
 
     return res.json({ message: "User deleted successfully." });
