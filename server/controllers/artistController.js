@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Artist = require("../models/Artist");
 require("../models/Song");
 const User = require("../models/User");
+const { isNonEmptyString, isSafeMediaUrl } = require("../utils/validation");
 
 const getArtistFollowerCount = (artist) => {
   const rawArtist = typeof artist.toObject === "function" ? artist.toObject() : artist;
@@ -59,12 +60,22 @@ const createArtist = async (req, res) => {
   try {
     const { name, bio, profileImageUrl } = req.body;
 
-    if (!name) {
+    if (!isNonEmptyString(name)) {
       return res.status(400).json({ message: "Artist name is required." });
     }
 
+    if (bio !== undefined && typeof bio !== "string") {
+      return res.status(400).json({ message: "Artist bio must be text." });
+    }
+
+    if (profileImageUrl && !isSafeMediaUrl(profileImageUrl)) {
+      return res
+        .status(400)
+        .json({ message: "profileImageUrl must be an http(s) URL or an /uploads path." });
+    }
+
     const artist = await Artist.create({
-      name,
+      name: name.trim(),
       bio,
       profileImageUrl,
     });
