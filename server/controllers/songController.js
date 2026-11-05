@@ -90,7 +90,12 @@ const externalSearchSongs = async (req, res) => {
     const results = await searchSpotifyTracks(query);
     return res.json(results);
   } catch (error) {
-    return res.status(500).json({ message: "External search failed.", error: error.message });
+    // The failure is upstream (iTunes), not in this server: 504 on timeout,
+    // 502 for any other upstream problem.
+    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+    return res.status(timedOut ? 504 : 502).json({
+      message: timedOut ? "External search timed out." : "External search failed.",
+    });
   }
 };
 
