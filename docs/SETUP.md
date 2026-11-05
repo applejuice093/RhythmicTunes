@@ -113,7 +113,9 @@ manage other users.
 | Symptom | Fix |
 | ------- | --- |
 | `Missing required environment variable(s): ...` | Create `server/.env` from the example and fill in the named values. |
-| `MongoDB connection error: connect ECONNREFUSED` | MongoDB isn't running, or `MONGO_URI` points at the wrong host/port. |
+| `MongoDB connection error: connect ECONNREFUSED` and the server exits | MongoDB isn't running, or `MONGO_URI` points at the wrong host/port. The API only starts once the database is reachable. |
+| Browser console shows a CORS error | `CLIENT_ORIGIN` in `server/.env` doesn't include the client's URL (e.g. `http://localhost:5173`); add it or leave it empty during development. |
+| `403 Admin access required.` when saving an iTunes track | Saving to the library creates artists and songs, which is admin-only. Promote your account as described above. |
 | Client requests hit `localhost:5173/api/...` and 404 | `VITE_API_URL` is missing from `client/.env`; add it and restart Vite. |
 | `401 Not authorized, token expired.` | Tokens last 7 days; log in again. |
 | Upload fails with `413` | Audio is limited to 50 MB and covers to 10 MB. |
@@ -125,4 +127,5 @@ npm test
 ```
 
 Server unit tests use Node's built-in `node:test` runner and don't need a
-database.
+database or network access: MongoDB lookups and the iTunes `fetch` are
+stubbed. Run a single file with `node --test server/test/helpers.test.js`.
