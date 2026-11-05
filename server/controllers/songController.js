@@ -7,6 +7,7 @@ const User = require("../models/User");
 const { searchSpotifyTracks } = require("../services/spotifyService");
 const { attachSongsToPlayCounts } = require("../utils/recommendationEngine");
 const { getSearchQuery, isSafeMediaUrl } = require("../utils/validation");
+const { sendServerError } = require("../utils/http");
 
 // Upper bound on local search results so a one-letter query can't return the
 // whole catalog in one response.
@@ -37,7 +38,7 @@ const getAllSongs = async (req, res) => {
       songs,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch songs.", error);
   }
 };
 
@@ -55,7 +56,7 @@ const getSongById = async (req, res) => {
 
     return res.json(song);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch song.", error: error.message });
+    return sendServerError(res, "Failed to fetch song.", error);
   }
 };
 
@@ -77,7 +78,7 @@ const searchSongs = async (req, res) => {
 
     return res.json(songs);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to search songs.", error: error.message });
+    return sendServerError(res, "Failed to search songs.", error);
   }
 };
 
@@ -157,7 +158,7 @@ const createSong = async (req, res) => {
 
     return res.status(201).json(song);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create song.", error: error.message });
+    return sendServerError(res, "Failed to create song.", error);
   }
 };
 
@@ -180,7 +181,7 @@ const getTrendingSongs = async (req, res) => {
 
     return res.json(trendingSongs);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch trending songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch trending songs.", error);
   }
 };
 
@@ -205,7 +206,7 @@ const likeSong = async (req, res) => {
       songId: song._id,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to like song.", error: error.message });
+    return sendServerError(res, "Failed to like song.", error);
   }
 };
 
@@ -230,7 +231,7 @@ const unlikeSong = async (req, res) => {
       songId: song._id,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to unlike song.", error: error.message });
+    return sendServerError(res, "Failed to unlike song.", error);
   }
 };
 
@@ -248,7 +249,7 @@ const getLikedSongs = async (req, res) => {
 
     return res.json(user?.likedSongs || []);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch liked songs.", error: error.message });
+    return sendServerError(res, "Failed to fetch liked songs.", error);
   }
 };
 
@@ -274,7 +275,7 @@ const deleteSong = async (req, res) => {
 
     return res.json({ message: "Song deleted successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to delete song.", error: error.message });
+    return sendServerError(res, "Failed to delete song.", error);
   }
 };
 

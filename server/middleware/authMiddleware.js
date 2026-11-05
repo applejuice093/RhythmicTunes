@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { sendServerError } = require("../utils/http");
 const { verifyToken } = require("../utils/token");
 
 /**
@@ -70,7 +71,7 @@ const protect = async (req, res, next) => {
     req.user = user;
     return next();
   } catch (error) {
-    return res.status(500).json({ message: "Failed to authenticate user.", error: error.message });
+    return sendServerError(res, "Failed to authenticate user.", error);
   }
 };
 

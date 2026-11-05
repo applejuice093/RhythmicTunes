@@ -8,6 +8,7 @@ const {
 } = require("../utils/validation");
 const { generateUniqueUsername } = require("../utils/username");
 const { createToken } = require("../utils/token");
+const { sendServerError } = require("../utils/http");
 
 const ensureUserProfileFields = async (user) => {
   let shouldSave = false;
@@ -91,7 +92,7 @@ const register = async (req, res) => {
       user: formatUser(user),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Registration failed.", error: error.message });
+    return sendServerError(res, "Registration failed.", error);
   }
 };
 
@@ -123,7 +124,7 @@ const login = async (req, res) => {
       user: formatUser(user),
     });
   } catch (error) {
-    return res.status(500).json({ message: "Login failed.", error: error.message });
+    return sendServerError(res, "Login failed.", error);
   }
 };
 
@@ -138,7 +139,7 @@ const getMe = async (req, res) => {
     await ensureUserProfileFields(user);
     return res.json({ user: formatUser(user) });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to get user.", error: error.message });
+    return sendServerError(res, "Failed to get user.", error);
   }
 };
 

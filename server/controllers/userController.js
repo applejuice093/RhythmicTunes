@@ -11,6 +11,7 @@ const {
   parseBoolean,
 } = require("../utils/validation");
 const { generateUniqueUsername, isValidUsername } = require("../utils/username");
+const { sendServerError } = require("../utils/http");
 
 // @desc    Get all users
 // @route   GET /api/users
@@ -20,7 +21,7 @@ const getAllUsers = async (req, res) => {
     const users = await User.find({}).select("-password");
     return res.json({ users });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch users.", error: error.message });
+    return sendServerError(res, "Failed to fetch users.", error);
   }
 };
 
@@ -52,7 +53,7 @@ const toggleAdminStatus = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update admin status.", error: error.message });
+    return sendServerError(res, "Failed to update admin status.", error);
   }
 };
 
@@ -109,7 +110,7 @@ const createUser = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create user.", error: error.message });
+    return sendServerError(res, "Failed to create user.", error);
   }
 };
 
@@ -143,7 +144,7 @@ const deleteUser = async (req, res) => {
 
     return res.json({ message: "User deleted successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to delete user.", error: error.message });
+    return sendServerError(res, "Failed to delete user.", error);
   }
 };
 
@@ -195,7 +196,7 @@ const updateProfile = async (req, res) => {
       }
     });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update profile.", error: error.message });
+    return sendServerError(res, "Failed to update profile.", error);
   }
 };
 
@@ -236,7 +237,7 @@ const changePassword = async (req, res) => {
 
     return res.json({ message: "Password updated successfully." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to change password.", error: error.message });
+    return sendServerError(res, "Failed to change password.", error);
   }
 };
 

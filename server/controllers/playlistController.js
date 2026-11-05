@@ -3,6 +3,7 @@ require("../models/Artist");
 const Playlist = require("../models/Playlist");
 const Song = require("../models/Song");
 const { parseBoolean } = require("../utils/validation");
+const { sendServerError } = require("../utils/http");
 
 const populatePlaylistSongs = (query) =>
   query.populate({
@@ -39,7 +40,7 @@ const getUserPlaylists = async (req, res) => {
     const playlists = await Playlist.find({ userId: req.user._id }).sort({ createdAt: -1 });
     return res.json(playlists);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch playlists.", error: error.message });
+    return sendServerError(res, "Failed to fetch playlists.", error);
   }
 };
 
@@ -60,7 +61,7 @@ const createPlaylist = async (req, res) => {
 
     return res.status(201).json(playlist);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to create playlist.", error: error.message });
+    return sendServerError(res, "Failed to create playlist.", error);
   }
 };
 
@@ -84,7 +85,7 @@ const getPlaylistById = async (req, res) => {
 
     return res.json(playlist);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch playlist.", error: error.message });
+    return sendServerError(res, "Failed to fetch playlist.", error);
   }
 };
 
@@ -116,7 +117,7 @@ const updatePlaylist = async (req, res) => {
 
     return res.json(result.playlist);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to update playlist.", error: error.message });
+    return sendServerError(res, "Failed to update playlist.", error);
   }
 };
 
@@ -132,7 +133,7 @@ const deletePlaylist = async (req, res) => {
 
     return res.json({ message: "Playlist deleted." });
   } catch (error) {
-    return res.status(500).json({ message: "Failed to delete playlist.", error: error.message });
+    return sendServerError(res, "Failed to delete playlist.", error);
   }
 };
 
@@ -169,7 +170,7 @@ const addSongToPlaylist = async (req, res) => {
 
     return res.json(result.playlist);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to add song to playlist.", error: error.message });
+    return sendServerError(res, "Failed to add song to playlist.", error);
   }
 };
 
@@ -194,9 +195,7 @@ const removeSongFromPlaylist = async (req, res) => {
 
     return res.json(result.playlist);
   } catch (error) {
-    return res
-      .status(500)
-      .json({ message: "Failed to remove song from playlist.", error: error.message });
+    return sendServerError(res, "Failed to remove song from playlist.", error);
   }
 };
 
