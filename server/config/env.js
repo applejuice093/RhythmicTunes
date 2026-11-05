@@ -29,8 +29,25 @@ const assertRequiredEnv = (env = process.env, names = REQUIRED_ENV_VARS) => {
   }
 };
 
+/**
+ * Builds the `origin` option for the cors middleware from CLIENT_ORIGIN, a
+ * comma-separated list such as "http://localhost:5173,https://app.example.com".
+ * When unset, every origin is allowed (convenient for local development).
+ * @param {string | undefined} value
+ * @returns {true | string[]}
+ */
+const parseAllowedOrigins = (value) => {
+  const origins = String(value || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  return origins.length ? origins : true;
+};
+
 module.exports = {
   REQUIRED_ENV_VARS,
   assertRequiredEnv,
   getMissingEnvVars,
+  parseAllowedOrigins,
 };
