@@ -1,5 +1,4 @@
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const {
   getPasswordError,
@@ -8,12 +7,7 @@ const {
   normalizeEmail,
 } = require("../utils/validation");
 const { generateUniqueUsername } = require("../utils/username");
-
-const createToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: "7d",
-  });
-};
+const { createToken } = require("../utils/token");
 
 const ensureUserProfileFields = async (user) => {
   let shouldSave = false;
