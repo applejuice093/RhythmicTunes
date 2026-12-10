@@ -12,7 +12,9 @@
     "build": "npm --prefix client run build",
     "lint": "npm --prefix client run lint",
     "seed": "npm --prefix server run seed",
-    "test": "npm --prefix server test"
+    "test": "npm --prefix server test && npm --prefix client test",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test"
   },
   "engines": {
     "node": ">=20.19"
