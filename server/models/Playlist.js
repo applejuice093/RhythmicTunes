@@ -31,4 +31,7 @@ const playlistSchema = new mongoose.Schema(
   }
 );
 
+// "My playlists" lists a user's playlists newest first.
+playlistSchema.index({ userId: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Playlist", playlistSchema);
