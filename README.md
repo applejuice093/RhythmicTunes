@@ -123,7 +123,7 @@ Run from the repository root:
 | `npm run seed`        | Replace artists, songs and history with demo data |
 | `npm run build`       | Production build of the client into `client/dist` |
 | `npm run lint`        | Lint the client with ESLint |
-| `npm test`            | Run server unit tests (`node --test`) |
+| `npm test`            | Run server and client unit tests (`node --test`) |
 
 > `npm run seed` deletes all existing artists, songs and listening history
 > before inserting demo data. User accounts are kept.
@@ -174,7 +174,7 @@ Errors are returned as JSON: `{ "message": "..." }`. Outside production,
 | Method | Path                 | Access | Description |
 | ------ | -------------------- | ------ | ----------- |
 | GET    | `/`                  | Auth   | Your playlists |
-| POST   | `/`                  | Auth   | Create (`playlistName`, `isPublic`) |
+| POST   | `/`                  | Auth   | Create (`playlistName` ≤ 100 chars, `isPublic`) |
 | GET    | `/:id`               | Public / owner | Public playlists, or your own private ones |
 | PUT    | `/:id`               | Owner  | Rename or change visibility |
 | DELETE | `/:id`               | Owner  | Delete |
@@ -186,7 +186,7 @@ Errors are returned as JSON: `{ "message": "..." }`. Outside production,
 | Method | Path                            | Access | Description |
 | ------ | ------------------------------- | ------ | ----------- |
 | POST   | `/api/history`                  | Auth   | Log a play (`songId`) |
-| GET    | `/api/history`                  | Auth   | Latest 50 plays |
+| GET    | `/api/history?limit=`           | Auth   | Latest plays (default 50, max 200) |
 | DELETE | `/api/history`                  | Auth   | Clear your history |
 | GET    | `/api/recommendations/history`  | Auth   | Songs in genres you've played recently |
 | GET    | `/api/recommendations/playlist` | Auth   | Songs in genres from your playlists |

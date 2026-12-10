@@ -129,3 +129,8 @@ npm test
 Server unit tests use Node's built-in `node:test` runner and don't need a
 database or network access: MongoDB lookups and the iTunes `fetch` are
 stubbed. Run a single file with `node --test server/test/helpers.test.js`.
+
+Client helper tests live next to the code (`client/src/**/*.test.js`) and
+also use `node:test`, so they run without installing the client
+dependencies. Use `npm run test:server` or `npm run test:client` to run
+one side only.
