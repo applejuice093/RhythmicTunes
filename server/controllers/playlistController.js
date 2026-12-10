@@ -2,7 +2,11 @@ const mongoose = require("mongoose");
 require("../models/Artist");
 const Playlist = require("../models/Playlist");
 const Song = require("../models/Song");
-const { parseBoolean } = require("../utils/validation");
+const {
+  getPlaylistNameError,
+  normalizePlaylistName,
+  parseBoolean,
+} = require("../utils/validation");
 const { sendServerError } = require("../utils/http");
 
 const populatePlaylistSongs = (query) =>
@@ -33,8 +37,6 @@ const getPlaylistForOwner = async (playlistId, userId) => {
   return { playlist };
 };
 
-const normalizePlaylistName = (value) => (typeof value === "string" ? value.trim() : "");
-
 const getUserPlaylists = async (req, res) => {
   try {
     const playlists = await Playlist.find({ userId: req.user._id }).sort({ createdAt: -1 });
@@ -47,15 +49,15 @@ const getUserPlaylists = async (req, res) => {
 const createPlaylist = async (req, res) => {
   try {
     const { playlistName, isPublic } = req.body;
-    const normalizedPlaylistName = normalizePlaylistName(playlistName);
+    const nameError = getPlaylistNameError(playlistName);
 
-    if (!normalizedPlaylistName) {
-      return res.status(400).json({ message: "Playlist name is required." });
+    if (nameError) {
+      return res.status(400).json({ message: nameError });
     }
 
     const playlist = await Playlist.create({
       userId: req.user._id,
-      playlistName: normalizedPlaylistName,
+      playlistName: normalizePlaylistName(playlistName),
       isPublic: parseBoolean(isPublic),
     });
 
@@ -100,13 +102,13 @@ const updatePlaylist = async (req, res) => {
     const { playlistName, isPublic } = req.body;
 
     if (playlistName !== undefined) {
-      const normalizedPlaylistName = normalizePlaylistName(playlistName);
+      const nameError = getPlaylistNameError(playlistName);
 
-      if (!normalizedPlaylistName) {
-        return res.status(400).json({ message: "Playlist name cannot be empty." });
+      if (nameError) {
+        return res.status(400).json({ message: nameError });
       }
 
-      result.playlist.playlistName = normalizedPlaylistName;
+      result.playlist.playlistName = normalizePlaylistName(playlistName);
     }
 
     if (isPublic !== undefined) {

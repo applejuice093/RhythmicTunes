@@ -11,6 +11,8 @@ const playlistSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      // Keep in sync with MAX_PLAYLIST_NAME_LENGTH in utils/validation.js
+      maxlength: 100,
     },
     songs: [
       {

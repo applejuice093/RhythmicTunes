@@ -88,6 +88,30 @@ const parseBoolean = (value) => {
   return false;
 };
 
+const MAX_PLAYLIST_NAME_LENGTH = 100;
+
+/** Trims a playlist name; returns "" for non-string input. */
+const normalizePlaylistName = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * Returns a human-readable problem with a playlist name, or null when it is OK.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+const getPlaylistNameError = (value) => {
+  const name = normalizePlaylistName(value);
+
+  if (!name) {
+    return "Playlist name is required.";
+  }
+
+  if (name.length > MAX_PLAYLIST_NAME_LENGTH) {
+    return `Playlist name must be at most ${MAX_PLAYLIST_NAME_LENGTH} characters.`;
+  }
+
+  return null;
+};
+
 /**
  * Parses `?page=` / `?limit=` query values into safe integers.
  * Non-numeric, negative or zero values fall back to the defaults, and
@@ -127,14 +151,17 @@ const validateObjectIdParam = (param = "id", label = "resource") => (req, res, n
 };
 
 module.exports = {
+  MAX_PLAYLIST_NAME_LENGTH,
   MAX_SEARCH_QUERY_LENGTH,
   MIN_PASSWORD_LENGTH,
   getPasswordError,
+  getPlaylistNameError,
   getSearchQuery,
   isNonEmptyString,
   isSafeMediaUrl,
   isValidEmail,
   normalizeEmail,
+  normalizePlaylistName,
   parseBoolean,
   parsePagination,
   validateObjectIdParam,
