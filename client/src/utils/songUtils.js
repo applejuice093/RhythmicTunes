@@ -12,7 +12,17 @@ export const getArtistName = (song) => {
     return song.artist.name
   }
 
-  return song?.artistName || song?.artist || 'Unknown Artist'
+  // Only fall back to plain strings: an unpopulated artist object (or an
+  // ObjectId) would otherwise be rendered directly and crash React.
+  if (typeof song?.artistName === 'string' && song.artistName) {
+    return song.artistName
+  }
+
+  if (typeof song?.artist === 'string' && song.artist) {
+    return song.artist
+  }
+
+  return 'Unknown Artist'
 }
 
 export const formatDuration = (duration) => {
