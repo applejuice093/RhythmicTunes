@@ -3,6 +3,11 @@ require("../models/Artist");
 const ListeningHistory = require("../models/ListeningHistory");
 const Song = require("../models/Song");
 const { sendServerError } = require("../utils/http");
+const { parsePagination } = require("../utils/validation");
+
+// Default and maximum number of history entries returned per request.
+const DEFAULT_HISTORY_LIMIT = 50;
+const MAX_HISTORY_LIMIT = 200;
 
 const logSongPlay = async (req, res) => {
   try {
@@ -40,6 +45,11 @@ const logSongPlay = async (req, res) => {
 
 const getListeningHistory = async (req, res) => {
   try {
+    const { limit } = parsePagination(req.query, {
+      defaultLimit: DEFAULT_HISTORY_LIMIT,
+      maxLimit: MAX_HISTORY_LIMIT,
+    });
+
     const history = await ListeningHistory.find({ userId: req.user._id })
       .populate({
         path: "songId",
@@ -50,7 +60,7 @@ const getListeningHistory = async (req, res) => {
         },
       })
       .sort({ playedAt: -1 })
-      .limit(50);
+      .limit(limit);
 
     return res.json(history);
   } catch (error) {
