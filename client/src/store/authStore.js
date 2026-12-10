@@ -52,9 +52,13 @@ export const useAuthStore = create((set, get) => ({
         localStorage.setItem('rhythmictunes_user', JSON.stringify(data.user))
         set({ user: data.user })
       }
-    } catch {
-      // Token expired or invalid — log out
-      get().logout()
+    } catch (error) {
+      // Only drop the session when the server rejects the token. Network
+      // errors or a restarting API shouldn't sign the user out.
+      const status = error?.response?.status
+      if (status === 401 || status === 403) {
+        get().logout()
+      }
     }
   },
 }))
