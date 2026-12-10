@@ -107,3 +107,27 @@ test("isValidUsername matches the registration rules", () => {
   assert.equal(isValidUsername("a".repeat(25)), false);
   assert.equal(isValidUsername(""), false);
 });
+
+const {
+  MAX_PLAYLIST_NAME_LENGTH,
+  getPlaylistNameError,
+  normalizePlaylistName,
+} = require("../utils/validation");
+
+test("normalizePlaylistName trims strings and rejects non-strings", () => {
+  assert.equal(normalizePlaylistName("  Road trip  "), "Road trip");
+  assert.equal(normalizePlaylistName(42), "");
+  assert.equal(normalizePlaylistName(undefined), "");
+});
+
+test("getPlaylistNameError requires a non-blank name", () => {
+  assert.equal(getPlaylistNameError("   "), "Playlist name is required.");
+  assert.equal(getPlaylistNameError(["a"]), "Playlist name is required.");
+  assert.equal(getPlaylistNameError("Chill"), null);
+});
+
+test("getPlaylistNameError enforces the maximum length after trimming", () => {
+  assert.equal(getPlaylistNameError("x".repeat(MAX_PLAYLIST_NAME_LENGTH)), null);
+  assert.equal(getPlaylistNameError(`  ${"x".repeat(MAX_PLAYLIST_NAME_LENGTH)}  `), null);
+  assert.match(getPlaylistNameError("x".repeat(MAX_PLAYLIST_NAME_LENGTH + 1)), /at most 100/);
+});
