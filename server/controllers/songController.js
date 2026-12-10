@@ -6,7 +6,7 @@ const Song = require("../models/Song");
 const User = require("../models/User");
 const { searchSpotifyTracks } = require("../services/spotifyService");
 const { attachSongsToPlayCounts } = require("../utils/recommendationEngine");
-const { getSearchQuery, isSafeMediaUrl } = require("../utils/validation");
+const { getSearchQuery, isSafeMediaUrl, parsePagination } = require("../utils/validation");
 const { sendServerError } = require("../utils/http");
 
 // Upper bound on local search results so a one-letter query can't return the
@@ -17,9 +17,7 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getAllSongs = async (req, res) => {
   try {
-    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = parsePagination(req.query);
 
     const [songs, total] = await Promise.all([
       Song.find()

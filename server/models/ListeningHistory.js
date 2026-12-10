@@ -17,4 +17,9 @@ const listeningHistorySchema = new mongoose.Schema({
   },
 });
 
+// History pages, analytics and recommendations all filter by user and sort
+// by most recent play; per-song cleanup on delete filters by songId.
+listeningHistorySchema.index({ userId: 1, playedAt: -1 });
+listeningHistorySchema.index({ songId: 1 });
+
 module.exports = mongoose.model("ListeningHistory", listeningHistorySchema);

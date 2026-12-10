@@ -56,6 +56,7 @@ function CreatePlaylistModal({ onClose, onCreated }) {
               value={playlistName}
               onChange={(event) => setPlaylistName(event.target.value)}
               required
+              maxLength={100}
               placeholder="My Awesome Playlist"
               className="w-full rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-primary)] outline-none transition-all duration-200"
               style={{ background: 'var(--bg-highlight)', border: '1px solid var(--border)' }}

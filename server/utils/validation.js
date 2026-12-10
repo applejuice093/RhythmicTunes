@@ -88,6 +88,52 @@ const parseBoolean = (value) => {
   return false;
 };
 
+const MAX_PLAYLIST_NAME_LENGTH = 100;
+
+/** Trims a playlist name; returns "" for non-string input. */
+const normalizePlaylistName = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * Returns a human-readable problem with a playlist name, or null when it is OK.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+const getPlaylistNameError = (value) => {
+  const name = normalizePlaylistName(value);
+
+  if (!name) {
+    return "Playlist name is required.";
+  }
+
+  if (name.length > MAX_PLAYLIST_NAME_LENGTH) {
+    return `Playlist name must be at most ${MAX_PLAYLIST_NAME_LENGTH} characters.`;
+  }
+
+  return null;
+};
+
+/**
+ * Parses `?page=` / `?limit=` query values into safe integers.
+ * Non-numeric, negative or zero values fall back to the defaults, and
+ * `limit` is clamped to `maxLimit` so clients can't request the whole
+ * collection at once.
+ * @param {Record<string, unknown>} query  usually `req.query`
+ * @param {{ defaultLimit?: number, maxLimit?: number }} [options]
+ * @returns {{ page: number, limit: number, skip: number }}
+ */
+const parsePagination = (query = {}, { defaultLimit = 20, maxLimit = 100 } = {}) => {
+  const toPositiveInt = (value) => {
+    if (typeof value !== "string" && typeof value !== "number") return NaN;
+    const parsed = parseInt(value, 10);
+    return parsed > 0 ? parsed : NaN;
+  };
+
+  const page = toPositiveInt(query.page) || 1;
+  const limit = Math.min(toPositiveInt(query.limit) || defaultLimit, maxLimit);
+
+  return { page, limit, skip: (page - 1) * limit };
+};
+
 /**
  * Express middleware factory that rejects requests whose `req.params[param]`
  * is not a valid MongoDB ObjectId, before a controller turns it into a
@@ -105,14 +151,18 @@ const validateObjectIdParam = (param = "id", label = "resource") => (req, res, n
 };
 
 module.exports = {
+  MAX_PLAYLIST_NAME_LENGTH,
   MAX_SEARCH_QUERY_LENGTH,
   MIN_PASSWORD_LENGTH,
   getPasswordError,
+  getPlaylistNameError,
   getSearchQuery,
   isNonEmptyString,
   isSafeMediaUrl,
   isValidEmail,
   normalizeEmail,
+  normalizePlaylistName,
   parseBoolean,
+  parsePagination,
   validateObjectIdParam,
 };
