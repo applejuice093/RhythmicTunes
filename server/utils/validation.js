@@ -89,6 +89,28 @@ const parseBoolean = (value) => {
 };
 
 /**
+ * Parses `?page=` / `?limit=` query values into safe integers.
+ * Non-numeric, negative or zero values fall back to the defaults, and
+ * `limit` is clamped to `maxLimit` so clients can't request the whole
+ * collection at once.
+ * @param {Record<string, unknown>} query  usually `req.query`
+ * @param {{ defaultLimit?: number, maxLimit?: number }} [options]
+ * @returns {{ page: number, limit: number, skip: number }}
+ */
+const parsePagination = (query = {}, { defaultLimit = 20, maxLimit = 100 } = {}) => {
+  const toPositiveInt = (value) => {
+    if (typeof value !== "string" && typeof value !== "number") return NaN;
+    const parsed = parseInt(value, 10);
+    return parsed > 0 ? parsed : NaN;
+  };
+
+  const page = toPositiveInt(query.page) || 1;
+  const limit = Math.min(toPositiveInt(query.limit) || defaultLimit, maxLimit);
+
+  return { page, limit, skip: (page - 1) * limit };
+};
+
+/**
  * Express middleware factory that rejects requests whose `req.params[param]`
  * is not a valid MongoDB ObjectId, before a controller turns it into a
  * Mongoose CastError (which would otherwise surface as a 500).
@@ -114,5 +136,6 @@ module.exports = {
   isValidEmail,
   normalizeEmail,
   parseBoolean,
+  parsePagination,
   validateObjectIdParam,
 };
